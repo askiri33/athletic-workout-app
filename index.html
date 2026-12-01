@@ -4,138 +4,479 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Athletic Mode Workout</title>
+<meta name="theme-color" content="#101114">
+<title>ATHLETIC MODE</title>
+
 <style>
 *{box-sizing:border-box}
-body{margin:0;background:#101114;color:white;font-family:Arial,sans-serif;padding:20px}
-h1{color:#b5ff36}
-nav{display:flex;gap:8px;margin:20px 0}
-button{background:#b5ff36;color:#101114;border:0;padding:12px;border-radius:9px;font-weight:bold;cursor:pointer}
-nav button{flex:1}
-.card{background:#202127;padding:16px;border-radius:14px;margin:12px 0}
-input{padding:12px;border-radius:8px;border:0;margin:5px 0;width:100%}
+body{margin:0;background:#101114;color:white;font-family:Arial,sans-serif;padding:16px;max-width:800px;margin:auto}
+h1{color:#b5ff36;margin-bottom:5px}
+nav{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin:20px 0}
+button{background:#b5ff36;color:#101114;border:0;padding:11px;border-radius:9px;font-weight:bold;cursor:pointer}
+nav button{font-size:12px}
+.card{background:#202127;padding:15px;border-radius:14px;margin:12px 0}
+input,select{width:100%;padding:12px;margin:6px 0;border:0;border-radius:8px;background:#303139;color:white}
 .exercise{border-bottom:1px solid #444;padding:12px 0}
-.small{background:#444;color:white;margin:4px}
+.small{padding:8px;margin:3px;background:#444;color:white}
+.danger{background:#a83232;color:white}
+.muted{color:#aaa;font-size:13px}
+.daybar{display:flex;gap:6px;overflow-x:auto;padding:5px 0}
+.daybar button{min-width:48px;font-size:12px}
+.active{background:white!important;color:#101114!important}
+.stat{font-size:27px;color:#b5ff36;font-weight:bold}
+.grid{display:grid;grid-template-columns:repeat(2,1fr);gap:10px}
+.done{color:#b5ff36}
+[hidden]{display:none!important}
+.bar{background:#444;height:9px;border-radius:10px;overflow:hidden;margin:8px 0}
+.bar span{display:block;background:#b5ff36;height:100%}
 </style>
 </head>
+
 <body>
+
 <h1>ATHLETIC MODE</h1>
-<p>Your personal workout tracker</p>
+<p class="muted">YOUR PERSONAL WORKOUT TRACKER</p>
 
 <nav>
 <button onclick="show('workout')">Workout</button>
 <button onclick="show('editor')">Editor</button>
 <button onclick="show('progress')">Progress</button>
+<button onclick="show('settings')">Settings</button>
 </nav>
 
+<!-- WORKOUT -->
 <section id="workout">
-<h2>Today's Workout</h2>
+<h2>Daily Workout</h2>
+<div class="daybar" id="daybar"></div>
+<p class="muted" id="dayDate"></p>
 <div id="workouts"></div>
+
 <div class="card">
 <h3>Rest Timer</h3>
-<h1 id="timer">00:00</h1>
-<button onclick="startTimer()">Start 60s Rest</button>
-<button onclick="stopTimer()">Stop</button>
+<div class="stat" id="timer">01:00</div>
+<div class="grid">
+<button onclick="startTimer(30)">30 sec</button>
+<button onclick="startTimer(60)">60 sec</button>
+<button onclick="startTimer(90)">90 sec</button>
+<button onclick="startTimer(120)">120 sec</button>
+</div>
+<button class="small" onclick="stopTimer()">Stop Timer</button>
 </div>
 </section>
 
+<!-- EDITOR -->
 <section id="editor" hidden>
-<h2>Manage Exercises</h2>
+<h2>Exercise Manager</h2>
+
 <div class="card">
-<input id="name" placeholder="Exercise name">
-<input id="sets" type="number" placeholder="Number of sets">
-<input id="reps" type="number" placeholder="Reps">
-<button onclick="addExercise()">Add Exercise</button>
+<h3 id="formTitle">Add Exercise</h3>
+<input id="exerciseName" placeholder="Exercise name">
+<input id="exerciseSets" type="number" min="1" placeholder="Number of sets">
+<input id="exerciseReps" type="number" min="1" placeholder="Reps">
+
+<select id="exerciseDay">
+<option>Monday</option>
+<option>Tuesday</option>
+<option>Wednesday</option>
+<option>Thursday</option>
+<option>Friday</option>
+<option>Saturday</option>
+<option>Sunday</option>
+</select>
+
+<button onclick="addExercise()" id="addButton">Add Exercise</button>
+<button class="small" onclick="cancelEdit()" id="cancelButton" hidden>Cancel Edit</button>
 </div>
+
+<h3>All Exercises</h3>
 <div id="editList"></div>
 </section>
 
+<!-- PROGRESS -->
 <section id="progress" hidden>
 <h2>Your Progress</h2>
+
+<div class="grid">
 <div class="card">
-<h3 id="completed">0</h3>
-<p>Completed exercises</p>
-<button onclick="resetProgress()">Reset Progress</button>
+<div class="stat" id="totalDone">0</div>
+<p>Total Completions</p>
+</div>
+<div class="card">
+<div class="stat" id="weekDone">0</div>
+<p>Last 7 Days</p>
+</div>
+<div class="card">
+<div class="stat" id="weekDays">0</div>
+<p>Active Days</p>
+</div>
+<div class="card">
+<div class="stat" id="totalExercises">0</div>
+<p>Exercises Created</p>
+</div>
+</div>
+
+<div class="card">
+<h3>Weekly Activity</h3>
+<div id="weekly"></div>
 </div>
 
 <div class="card">
 <h3>Workout History</h3>
-<div id="history">
-<p>No workout history yet.</p>
+<div id="history"></div>
+<button class="danger" onclick="clearHistory()">Clear History</button>
 </div>
+</section>
+
+<!-- SETTINGS -->
+<section id="settings" hidden>
+<h2>Settings & Backup</h2>
+
+<div class="card">
+<h3>Backup Workouts</h3>
+<p class="muted">Download your exercises and workout history.</p>
+<button onclick="backupData()">Download Backup</button>
 </div>
 
+<div class="card">
+<h3>Restore Backup</h3>
+<input type="file" id="backupFile" accept=".json,application/json">
+<button onclick="restoreData()">Restore Data</button>
+</div>
+
+<div class="card">
+<h3>Reset Progress</h3>
+<p class="muted">This will delete your completion records and history, but keep your exercises.</p>
+<button class="danger" onclick="resetAllProgress()">Reset All Progress</button>
+</div>
 </section>
 
 <script>
-let exercises=JSON.parse(localStorage.getItem('exercises')||'[]');
-let completed=Number(localStorage.getItem('completed')||0);
-let remaining=60, interval;
+const DAYS=['Monday','Tuesday','Wednesday','Thursday','Friday','Saturday','Sunday'];
+
+function localDate(d=new Date()){
+let y=d.getFullYear();
+let m=String(d.getMonth()+1).padStart(2,'0');
+let day=String(d.getDate()).padStart(2,'0');
+return `${y}-${m}-${day}`;
+}
+
+function dayName(date=new Date()){
+return DAYS[(date.getDay()+6)%7];
+}
+
+function makeId(){
+return Date.now().toString(36)+Math.random().toString(36).slice(2);
+}
+
+function loadData(){
+try{
+let saved=JSON.parse(localStorage.getItem('athleticModeData'));
+if(saved && Array.isArray(saved.exercises) && Array.isArray(saved.history)){
+return saved;
+}
+}catch(e){}
+
+let old=[];
+try{old=JSON.parse(localStorage.getItem('exercises')||'[]')}catch(e){}
+
+let oldCompleted=Number(localStorage.getItem('completed')||0);
+
+return {
+exercises:Array.isArray(old)?old.map(e=>({
+id:makeId(),
+name:e.name||'Exercise',
+sets:Number(e.sets)||3,
+reps:Number(e.reps)||10,
+day:DAYS.includes(e.day)?e.day:'Monday'
+})):[],
+history:[],
+legacyCompleted:oldCompleted
+};
+}
+
+let data=loadData();
+let selectedDay=dayName();
+let editingId=null;
+let remaining=60;
+let interval=null;
 
 function save(){
-localStorage.setItem('exercises',JSON.stringify(exercises));
-localStorage.setItem('completed',completed);
+localStorage.setItem('athleticModeData',JSON.stringify(data));
 render();
 }
-function show(tab){
-['workout','editor','progress'].forEach(id=>{
-document.getElementById(id).hidden=id!==tab;
+
+function show(id){
+['workout','editor','progress','settings'].forEach(x=>{
+document.getElementById(x).hidden=x!==id;
 });
 render();
 }
-function addExercise(){
-let name=document.getElementById('name').value.trim();
-let sets=Number(document.getElementById('sets').value);
-let reps=Number(document.getElementById('reps').value);
-if(!name||sets<1||reps<1)return alert('Enter valid exercise details');
-exercises.push({name,sets,reps,done:false});
-document.getElementById('name').value='';
-document.getElementById('sets').value='';
-document.getElementById('reps').value='';
-save();
-}
-function removeExercise(i){
-exercises.splice(i,1);
-save();
-}
-function finish(i){
-if(!exercises[i].done){exercises[i].done=true;completed++;}
-save();
-}
-function resetProgress(){
-completed=0;
-exercises.forEach(e=>e.done=false);
-save();
-}
-function render(){
-document.getElementById('workouts').innerHTML=exercises.map((e,i)=>
-`<div class="card"><h3>${escapeHTML(e.name)}</h3>
-<p>${e.sets} sets × ${e.reps} reps</p>
-<button onclick="finish(${i})">${e.done?'Completed ✓':'Complete'}</button></div>`
-).join('')||'<p>No workouts yet. Add exercises in Editor.</p>';
-document.getElementById('editList').innerHTML=exercises.map((e,i)=>
-`<div class="exercise">${escapeHTML(e.name)} — ${e.sets} × ${e.reps}
-<button class="small" onclick="removeExercise(${i})">Delete</button></div>`
-).join('');
-document.getElementById('completed').textContent=completed;
-}
+
 function escapeHTML(s){
-return s.replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+return String(s).replace(/[&<>"']/g,c=>({
+'&':'&amp;',
+'<':'&lt;',
+'>':'&gt;',
+'"':'&quot;',
+"'":'&#39;'
+}[c]));
 }
-function startTimer(){
-stopTimer();remaining=60;updateTimer();
+
+function selectDay(day){
+selectedDay=day;
+render();
+}
+
+function isDone(e){
+return data.history.some(h=>
+h.exerciseId===e.id && h.date===localDate()
+);
+}
+
+function render(){
+renderDays();
+renderWorkouts();
+renderEditor();
+renderProgress();
+}
+
+function renderDays(){
+document.getElementById('daybar').innerHTML=
+DAYS.map(d=>`
+<button class="${d===selectedDay?'active':''}"
+onclick="selectDay('${d}')">${d.slice(0,3)}</button>
+`).join('');
+
+document.getElementById('dayDate').textContent=
+selectedDay+' Workout Schedule';
+}
+
+function renderWorkouts(){
+let list=data.exercises.filter(e=>e.day===selectedDay);
+
+document.getElementById('workouts').innerHTML=
+list.map(e=>`
+<div class="card">
+<h3>${escapeHTML(e.name)}</h3>
+<p>${e.sets} sets × ${e.reps} reps</p>
+<button onclick="finish('${e.id}')" ${isDone(e)?'disabled':''}>
+${isDone(e)?'Completed ✓':'Complete'}
+</button>
+</div>
+`).join('')||'<p>No exercises scheduled. Add exercises in Editor.</p>';
+}
+
+function renderEditor(){
+document.getElementById('editList').innerHTML=
+data.exercises.map(e=>`
+<div class="exercise">
+<strong>${escapeHTML(e.name)}</strong>
+<p>${e.day} — ${e.sets} sets × ${e.reps} reps</p>
+<button class="small" onclick="editExercise('${e.id}')">Edit</button>
+<button class="small danger" onclick="removeExercise('${e.id}')">Delete</button>
+</div>
+`).join('')||'<p>No exercises yet.</p>';
+}
+
+function addExercise(){
+let name=document.getElementById('exerciseName').value.trim();
+let sets=Number(document.getElementById('exerciseSets').value);
+let reps=Number(document.getElementById('exerciseReps').value);
+let day=document.getElementById('exerciseDay').value;
+
+if(!name||sets<1||reps<1){
+alert('Enter valid exercise details.');
+return;
+}
+
+if(editingId){
+let e=data.exercises.find(x=>x.id===editingId);
+if(e){
+e.name=name;
+e.sets=sets;
+e.reps=reps;
+e.day=day;
+}
+cancelEdit();
+}else{
+data.exercises.push({
+id:makeId(),
+name,sets,reps,day
+});
+}
+
+save();
+}
+
+function editExercise(id){
+let e=data.exercises.find(x=>x.id===id);
+if(!e)return;
+
+editingId=id;
+document.getElementById('exerciseName').value=e.name;
+document.getElementById('exerciseSets').value=e.sets;
+document.getElementById('exerciseReps').value=e.reps;
+document.getElementById('exerciseDay').value=e.day;
+document.getElementById('formTitle').textContent='Edit Exercise';
+document.getElementById('addButton').textContent='Save Changes';
+document.getElementById('cancelButton').hidden=false;
+window.scrollTo(0,0);
+}
+
+function cancelEdit(){
+editingId=null;
+document.getElementById('exerciseName').value='';
+document.getElementById('exerciseSets').value='';
+document.getElementById('exerciseReps').value='';
+document.getElementById('formTitle').textContent='Add Exercise';
+document.getElementById('addButton').textContent='Add Exercise';
+document.getElementById('cancelButton').hidden=true;
+}
+
+function removeExercise(id){
+if(!confirm('Delete this exercise?'))return;
+data.exercises=data.exercises.filter(e=>e.id!==id);
+save();
+}
+
+function finish(id){
+let e=data.exercises.find(x=>x.id===id);
+if(!e||isDone(e))return;
+
+data.history.unshift({
+id:makeId(),
+exerciseId:e.id,
+name:e.name,
+sets:e.sets,
+reps:e.reps,
+day:selectedDay,
+date:localDate(),
+time:new Date().toLocaleTimeString()
+});
+
+save();
+}
+
+function renderProgress(){
+let history=data.history;
+let now=new Date();
+let dates=[];
+
+for(let i=6;i>=0;i--){
+let d=new Date(now);
+d.setDate(d.getDate()-i);
+dates.push(localDate(d));
+}
+
+let weekly=history.filter(h=>dates.includes(h.date));
+let active=new Set(weekly.map(h=>h.date)).size;
+
+document.getElementById('totalDone').textContent=
+history.length+(data.legacyCompleted||0);
+
+document.getElementById('weekDone').textContent=weekly.length;
+document.getElementById('weekDays').textContent=active;
+document.getElementById('totalExercises').textContent=data.exercises.length;
+
+document.getElementById('weekly').innerHTML=
+dates.map(date=>{
+let count=history.filter(h=>h.date===date).length;
+let percent=Math.min(count*20,100);
+let d=new Date(date+'T12:00:00');
+let label=d.toLocaleDateString(undefined,{weekday:'short'});
+
+return `
+<div class="exercise">
+${label} — ${count} completed
+<div class="bar"><span style="width:${percent}%"></span></div>
+</div>
+`;
+}).join('');
+
+document.getElementById('history').innerHTML=
+history.length?history.map(h=>`
+<div class="exercise">
+<strong>${escapeHTML(h.name)}</strong>
+<p>${h.day} — ${h.sets} sets × ${h.reps} reps</p>
+<p class="muted">${h.date} ${escapeHTML(h.time||'')}</p>
+</div>
+`).join(''):'<p>No history yet. Complete an exercise to start!</p>';
+}
+
+function clearHistory(){
+if(!confirm('Delete all workout history?'))return;
+data.history=[];
+data.legacyCompleted=0;
+save();
+}
+
+function resetAllProgress(){
+if(!confirm('Reset all completion records and history? Your exercises will remain.'))return;
+data.history=[];
+data.legacyCompleted=0;
+save();
+}
+
+function startTimer(seconds){
+stopTimer();
+remaining=seconds;
+updateTimer();
+
 interval=setInterval(()=>{
 remaining--;
 updateTimer();
-if(remaining<=0)stopTimer();
+if(remaining<=0){
+stopTimer();
+alert('Rest time is over! Get back to training.');
+}
 },1000);
 }
-function stopTimer(){clearInterval(interval);}
+
+function stopTimer(){
+clearInterval(interval);
+interval=null;
+}
+
 function updateTimer(){
 document.getElementById('timer').textContent=
-'00:'+String(remaining).padStart(2,'0');
+String(Math.floor(remaining/60)).padStart(2,'0')+':'+
+String(remaining%60).padStart(2,'0');
 }
+
+function backupData(){
+let blob=new Blob([JSON.stringify(data,null,2)],{type:'application/json'});
+let url=URL.createObjectURL(blob);
+let a=document.createElement('a');
+a.href=url;
+a.download='athletic-mode-backup.json';
+a.click();
+URL.revokeObjectURL(url);
+}
+
+function restoreData(){
+let file=document.getElementById('backupFile').files[0];
+if(!file)return alert('Choose a backup file first.');
+
+let reader=new FileReader();
+reader.onload=()=>{
+try{
+let imported=JSON.parse(reader.result);
+if(!Array.isArray(imported.exercises)||!Array.isArray(imported.history)){
+throw new Error('Invalid backup');
+}
+if(!confirm('Replace current app data with this backup?'))return;
+data=imported;
+save();
+alert('Backup restored!');
+}catch(e){
+alert('Invalid backup file.');
+}
+};
+reader.readAsText(file);
+}
+
 render();
 </script>
+
 </body>
 </html>
