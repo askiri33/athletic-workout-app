@@ -481,5 +481,15 @@ reader.readAsText(file);
 render();
 </script>
 
+<script>
+if ("serviceWorker" in navigator) {
+  window.addEventListener("load", () => {
+    navigator.serviceWorker.register("./service-worker.js")
+      .then(() => console.log("App is ready offline"))
+      .catch(error => console.log("Service worker error:", error));
+  });
+}
+</script>
+
 </body>
 </html>
