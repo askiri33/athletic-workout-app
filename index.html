@@ -1,0 +1,133 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Athletic Mode Workout</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#101114;color:white;font-family:Arial,sans-serif;padding:20px}
+h1{color:#b5ff36}
+nav{display:flex;gap:8px;margin:20px 0}
+button{background:#b5ff36;color:#101114;border:0;padding:12px;border-radius:9px;font-weight:bold;cursor:pointer}
+nav button{flex:1}
+.card{background:#202127;padding:16px;border-radius:14px;margin:12px 0}
+input{padding:12px;border-radius:8px;border:0;margin:5px 0;width:100%}
+.exercise{border-bottom:1px solid #444;padding:12px 0}
+.small{background:#444;color:white;margin:4px}
+</style>
+</head>
+<body>
+<h1>ATHLETIC MODE</h1>
+<p>Your personal workout tracker</p>
+
+<nav>
+<button onclick="show('workout')">Workout</button>
+<button onclick="show('editor')">Editor</button>
+<button onclick="show('progress')">Progress</button>
+</nav>
+
+<section id="workout">
+<h2>Today's Workout</h2>
+<div id="workouts"></div>
+<div class="card">
+<h3>Rest Timer</h3>
+<h1 id="timer">00:00</h1>
+<button onclick="startTimer()">Start 60s Rest</button>
+<button onclick="stopTimer()">Stop</button>
+</div>
+</section>
+
+<section id="editor" hidden>
+<h2>Manage Exercises</h2>
+<div class="card">
+<input id="name" placeholder="Exercise name">
+<input id="sets" type="number" placeholder="Number of sets">
+<input id="reps" type="number" placeholder="Reps">
+<button onclick="addExercise()">Add Exercise</button>
+</div>
+<div id="editList"></div>
+</section>
+
+<section id="progress" hidden>
+<h2>Your Progress</h2>
+<div class="card">
+<h3 id="completed">0</h3>
+<p>Completed exercises</p>
+<button onclick="resetProgress()">Reset Progress</button>
+</div>
+</section>
+
+<script>
+let exercises=JSON.parse(localStorage.getItem('exercises')||'[]');
+let completed=Number(localStorage.getItem('completed')||0);
+let remaining=60, interval;
+
+function save(){
+localStorage.setItem('exercises',JSON.stringify(exercises));
+localStorage.setItem('completed',completed);
+render();
+}
+function show(tab){
+['workout','editor','progress'].forEach(id=>{
+document.getElementById(id).hidden=id!==tab;
+});
+render();
+}
+function addExercise(){
+let name=document.getElementById('name').value.trim();
+let sets=Number(document.getElementById('sets').value);
+let reps=Number(document.getElementById('reps').value);
+if(!name||sets<1||reps<1)return alert('Enter valid exercise details');
+exercises.push({name,sets,reps,done:false});
+document.getElementById('name').value='';
+document.getElementById('sets').value='';
+document.getElementById('reps').value='';
+save();
+}
+function removeExercise(i){
+exercises.splice(i,1);
+save();
+}
+function finish(i){
+if(!exercises[i].done){exercises[i].done=true;completed++;}
+save();
+}
+function resetProgress(){
+completed=0;
+exercises.forEach(e=>e.done=false);
+save();
+}
+function render(){
+document.getElementById('workouts').innerHTML=exercises.map((e,i)=>
+`<div class="card"><h3>${escapeHTML(e.name)}</h3>
+<p>${e.sets} sets × ${e.reps} reps</p>
+<button onclick="finish(${i})">${e.done?'Completed ✓':'Complete'}</button></div>`
+).join('')||'<p>No workouts yet. Add exercises in Editor.</p>';
+document.getElementById('editList').innerHTML=exercises.map((e,i)=>
+`<div class="exercise">${escapeHTML(e.name)} — ${e.sets} × ${e.reps}
+<button class="small" onclick="removeExercise(${i})">Delete</button></div>`
+).join('');
+document.getElementById('completed').textContent=completed;
+}
+function escapeHTML(s){
+return s.replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+}
+function startTimer(){
+stopTimer();remaining=60;updateTimer();
+interval=setInterval(()=>{
+remaining--;
+updateTimer();
+if(remaining<=0)stopTimer();
+},1000);
+}
+function stopTimer(){clearInterval(interval);}
+function updateTimer(){
+document.getElementById('timer').textContent=
+'00:'+String(remaining).padStart(2,'0');
+}
+render();
+</script>
+</body>
+</html>
